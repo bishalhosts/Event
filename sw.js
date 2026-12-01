@@ -1,4 +1,4 @@
-const CACHE_NAME = 'checkin-v2';   // bump this whenever you deploy new HTML
+const CACHE_NAME = 'checkin-v3';   // bump this whenever you deploy new HTML
 const ASSETS = [
   './',
   './index.html',
