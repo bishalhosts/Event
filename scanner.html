@@ -414,6 +414,24 @@
 
     // ---------------- Slow (online) check ----------------
     function slowCheck(code) {
+      // Dinner mode: gate check-in required even when code is not in local list
+      if (scanMode === 'dinner' && list) {
+        var gp = list[code.toLowerCase()];
+        if (gp && !gp.t) {
+          busy = false;
+          setStatus('invalid', 'Not checked in at gate',
+                    (gp.n || 'This ticket') + ' must pass gate first');
+          soundFor('invalid');
+          vibrateFor('invalid');
+          clearTimeout(resetT);
+          resetT = setTimeout(function () {
+            busy = false;
+            setStatus('', 'Ready', 'Scanning for Dinner Pass');
+          }, 2500);
+          return;
+        }
+      }
+
       setStatus('', 'Checking…', 'Please wait');
       var act = scanMode === 'dinner' ? 'dinner' : 'scan';
 
@@ -463,6 +481,21 @@
 
       if (!dList) return slowCheck(code);
       if (dp) { result({ result: 'already', name: name, checkedInAt: 'earlier' }); return; }
+
+      // NEW RULE: must have gate-checked-in first
+      if (gate && !gate.t) {
+        busy = false;
+        setStatus('invalid', 'Not checked in at gate',
+                  (gate.n || 'This ticket') + ' must pass gate first');
+        soundFor('invalid');
+        vibrateFor('invalid');
+        clearTimeout(resetT);
+        resetT = setTimeout(function () {
+          busy = false;
+          setStatus('', 'Ready', 'Scanning for Dinner Pass');
+        }, 2500);
+        return;
+      }
 
       dList[code.toLowerCase()] = 'queued';
       dinnerCount++; dirty = true;
