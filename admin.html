@@ -19,11 +19,13 @@
     html, body { margin: 0; min-height: 100%; }
     body { background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
     .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .top h1 { font-size: 22px; margin: 0; }
     .top small { display: block; color: var(--mut); font-size: 13px; font-weight: 400; }
     .top button { padding: 10px 14px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--line); color: var(--fg); }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+    
     #statusBox { border-radius: 18px; padding: 18px; text-align: center; background: var(--idle); border: 1px solid var(--idle); font-weight: 800; font-size: 20px; transition: background .2s; }
     #statusBox .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 2px; }
     #statusBox .sub { display: block; font-size: 13px; font-weight: 500; opacity: .85; margin-top: 4px; }
@@ -31,20 +33,24 @@
     #statusBox.upcoming { background: var(--info); border-color: var(--info); }
     #statusBox.idle { background: var(--warn); border-color: var(--warn); }
     #statusBox.ended { background: var(--idle); border-color: var(--idle); }
+    
     .pct { font-size: 64px; font-weight: 800; text-align: center; margin: 6px 0 14px; }
     .pct span { font-size: 28px; color: var(--mut); }
     .bar { height: 14px; border-radius: 999px; background: #0b1020; border: 1px solid var(--line); overflow: hidden; }
     .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #1f9d55, #4cd07d); transition: width .4s ease; }
+    
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
     .stat { background: #0b1020; border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; }
     .stat b { display: block; font-size: 24px; font-weight: 800; }
     .stat small { color: var(--mut); font-size: 12px; text-transform: uppercase; }
     .stat.ok b { color: #4cd07d; } .stat.warn b { color: #f0b429; } .stat.total b { color: #8ab4ff; }
+    
     .card h2 { font-size: 14px; text-transform: uppercase; color: var(--mut); margin: 0 0 12px; }
     .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
     .row:first-of-type { border-top: 0; padding-top: 0; }
     .row .k { color: var(--mut); font-size: 14px; }
     .row .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+    
     .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--mut); font-size: 13px; }
     .footer a { color: var(--accent); text-decoration: none; cursor: pointer; }
     #updated.off { color: #ffb4b4; }
@@ -72,11 +78,15 @@
         </div>
         <button id="refresh">Refresh</button>
       </div>
+
       <div id="statusBox" class="idle">
         <span class="dot"></span><span id="statusText">Waiting for check-ins</span>
         <span class="sub" id="statusSub">No check-ins yet</span>
       </div>
+
+      <!-- GATE CHECK-IN PROGRESS -->
       <div class="card">
+        <h2>Gate Check-in Progress</h2>
         <div class="pct"><span id="pctNum">0</span><span>%</span></div>
         <div class="bar"><i id="barFill"></i></div>
         <div class="stats">
@@ -85,6 +95,19 @@
           <div class="stat total"><b id="statTotal">0</b><small>Total</small></div>
         </div>
       </div>
+
+      <!-- DINNER PASS PROGRESS (NEW) -->
+      <div class="card">
+        <h2>Dinner Pass Progress</h2>
+        <div class="pct" style="color: #f0b429;"><span id="dinnerPctNum">0</span><span>%</span></div>
+        <div class="bar"><i id="dinnerBarFill" style="background: linear-gradient(90deg, #d98a00, #f0b429);"></i></div>
+        <div class="stats" style="grid-template-columns: 1fr 1fr;">
+          <div class="stat warn"><b id="dinnerIn">0</b><small>Served</small></div>
+          <div class="stat total"><b id="dinnerTotal">0</b><small>Total Tickets</small></div>
+        </div>
+        <div style="margin-top: 14px; font-size: 13px; color: var(--mut); text-align: center;" id="lastDinner">No dinner scans yet</div>
+      </div>
+
       <div class="card">
         <h2>Event details</h2>
         <div class="row"><span class="k">Organization</span><span class="v" id="dOrg">—</span></div>
@@ -92,8 +115,9 @@
         <div class="row"><span class="k">Venue</span><span class="v" id="dVenue">—</span></div>
         <div class="row"><span class="k">Start</span><span class="v" id="dStart">—</span></div>
         <div class="row"><span class="k">End</span><span class="v" id="dEnd">—</span></div>
-        <div class="row"><span class="k">Last check-in</span><span class="v" id="dLast">—</span></div>
+        <div class="row"><span class="k">Last Gate Check-in</span><span class="v" id="dLast">—</span></div>
       </div>
+
       <div class="footer">
         <span id="updated">Loading…</span>
         <a id="signout">Sign out</a>
@@ -173,23 +197,42 @@
       if (!d) return;
       data = d;
       var ev = d.event || {};
+      
       $('orgName').textContent = pick(ev.org, 'Dashboard');
       $('eventTitle').textContent = pick(ev.name, 'Live check-in');
+      
       renderStatus(d.status || 'idle');
+      
+      // GATE PROGRESS
       var pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
       $('pctNum').textContent = Math.round(pct);
       $('barFill').style.width = pct + '%';
       $('statIn').textContent = pick(d.checkedIn, 0);
       $('statLeft').textContent = pick(d.remaining, 0);
       $('statTotal').textContent = pick(d.total, 0);
+      
+      // DINNER PROGRESS
+      var dPct = Math.max(0, Math.min(100, Number(d.dinnerPct) || 0));
+      $('dinnerPctNum').textContent = Math.round(dPct);
+      $('dinnerBarFill').style.width = dPct + '%';
+      $('dinnerIn').textContent = pick(d.dinnerTotal, 0);
+      $('dinnerTotal').textContent = pick(d.total, 0);
+      
+      if (d.dinnerAgo !== null && d.dinnerAgo !== undefined) {
+        $('lastDinner').textContent = 'Last dinner scan: ' + agoText(d.dinnerAgo) + (d.lastDinner ? ' (' + d.lastDinner + ')' : '');
+      } else {
+        $('lastDinner').textContent = 'No dinner scans yet';
+      }
+
+      // EVENT DETAILS
       $('dOrg').textContent = pick(ev.org, '—');
       $('dDate').textContent = pick(ev.date, '—');
       $('dVenue').textContent = pick(ev.venue, '—');
       $('dStart').textContent = pick(d.start, '—');
       $('dEnd').textContent = pick(d.end, '—');
+      
       if (d.ago !== null && d.ago !== undefined) {
-        var t = agoText(d.ago);
-        $('dLast').textContent = d.last ? (t + (d.last ? ' (' + d.last + ')' : '')) : t;
+        $('dLast').textContent = d.last ? (agoText(d.ago) + ' (' + d.last + ')') : agoText(d.ago);
       } else {
         $('dLast').textContent = 'No check-ins yet';
       }
