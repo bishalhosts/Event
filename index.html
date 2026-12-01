@@ -46,6 +46,7 @@
       <p class="lead">Enter your details to continue.</p>
     </div>
 
+    <!-- We keep this visible while loading so the screen doesn't look blank -->
     <section id="setup">
       <div class="card">
         <div class="field">
@@ -57,7 +58,6 @@
           <input id="key" autocapitalize="off" autocomplete="off" placeholder="staff or admin key">
         </div>
         
-        <!-- This section only appears if a Staff key is entered -->
         <div id="staffFields" hidden>
           <div class="field">
             <label for="by" style="color: #4c8dff; font-weight: bold;">Your Name (Required)</label>
@@ -75,15 +75,6 @@
         <button class="primary" id="go">Continue</button>
       </div>
       <p id="msg"></p>
-    </section>
-
-    <section id="routing" hidden>
-      <div class="card" style="text-align:center;padding:32px 16px;">
-        <p style="font-size:20px;font-weight:700;margin:0 0 6px;">
-          <span class="spin"></span><span id="who">Signing in…</span>
-        </p>
-        <p class="lead" id="routeSub">Checking your key</p>
-      </div>
     </section>
 
     <p class="link"><a id="signout" hidden>Use a different key</a></p>
@@ -106,7 +97,6 @@
     }
 
     function showSetup() {
-      $('routing').hidden = true;
       $('setup').hidden = false;
       $('signout').hidden = !(cfg.url && cfg.key);
       $('url').value = cfg.url || '';
@@ -126,15 +116,18 @@
       if (!url) { message('Enter the web app URL.', true); return; }
       if (!key) { message('Enter your key.', true); return; }
       
-      message('');
-      $('setup').hidden = true;
-      $('routing').hidden = false;
-      $('who').textContent = 'Checking key...';
+      message('Checking key, please wait...', false);
+      $('go').textContent = 'Checking...';
+      $('go').disabled = true;
       
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', url + '?action=login&key=' + encodeURIComponent(key), true);
+      // Added a timestamp to stop the browser from caching the response
+      xhr.open('GET', url + '?action=login&key=' + encodeURIComponent(key) + '&t=' + Date.now(), true);
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
+          $('go').textContent = 'Continue';
+          $('go').disabled = false;
+          
           if (xhr.status === 200) {
             try {
               var r = JSON.parse(xhr.responseText);
@@ -142,8 +135,8 @@
                 if (r.role === 'admin') {
                   cfg = { url: url, key: key, role: 'admin', event: r.event || '', org: r.org || '' };
                   save();
-                  $('who').textContent = 'Admin Dashboard';
-                  setTimeout(function() { location.replace('admin.html'); }, 300);
+                  message('Opening Admin Dashboard...', false);
+                  setTimeout(function() { location.replace('admin.html'); }, 100);
                 } 
                 else if (r.role === 'staff') {
                   loginRole = 'staff';
@@ -153,19 +146,16 @@
                   cfg.event = r.event || '';
                   cfg.org = r.org || '';
                   
-                  $('routing').hidden = true;
-                  $('setup').hidden = false;
                   $('staffFields').hidden = false;
                   $('go').textContent = 'Start Scanning';
                   $('by').focus();
-                  message('Key verified. Please enter your name and station.', false);
+                  message('Key verified. Please enter your name.', false);
                 }
               } else {
-                showSetup();
                 message('Wrong key. Check it and try again.', true);
               }
-            } catch(e) { showSetup(); message('Invalid server response.', true); }
-          } else { showSetup(); message('Could not reach server.', true); }
+            } catch(e) { message('Invalid server response.', true); }
+          } else { message('Could not reach server.', true); }
         }
       };
       xhr.send();
@@ -184,11 +174,8 @@
       cfg.station = station;
       save();
       
-      $('who').textContent = 'Staff Scanner';
-      $('setup').hidden = true;
-      $('routing').hidden = false;
-      
-      setTimeout(function() { location.replace('scanner.html'); }, 300);
+      message('Opening Scanner...', false);
+      setTimeout(function() { location.replace('scanner.html'); }, 100);
     }
 
     $('go').onclick = function () {
@@ -212,11 +199,14 @@
       message('');
     };
 
+    // Auto-redirect if saved, BUT do it without hiding the screen first
     if (cfg.url && cfg.key) {
       if (cfg.role === 'admin') {
-        location.replace('admin.html');
+        message('Loading dashboard...', false);
+        setTimeout(function() { location.replace('admin.html'); }, 100);
       } else if (cfg.role === 'staff' && cfg.by && cfg.station) {
-        location.replace('scanner.html');
+        message('Loading scanner...', false);
+        setTimeout(function() { location.replace('scanner.html'); }, 100);
       } else {
         showSetup();
       }
@@ -225,11 +215,14 @@
     }
   </script>
 
-  <!-- PWA SERVICE WORKER -->
+  <!-- PWA SERVICE WORKER WITH CACHE BUSTING -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('sw.js').catch(function(e) {});
+        navigator.serviceWorker.register('sw.js').then(function(reg) {
+          // Force the phone to check for a new version of the code immediately
+          reg.update();
+        }).catch(function(e) {});
       });
     }
   </script>
