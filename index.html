@@ -25,11 +25,11 @@
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
     label { display: block; color: var(--mut); font-size: 14px; margin-bottom: 6px; }
     .field { margin-bottom: 14px; }
-    input { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line); background: #0b1020; color: var(--fg); font: inherit; }
+    input, select { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line); background: #0b1020; color: var(--fg); font: inherit; }
     input::placeholder { color: #6b7488; }
     button { padding: 13px 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--line); color: var(--fg); }
     button.primary { background: var(--accent); color: #fff; width: 100%; }
-    button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     #msg { min-height: 22px; color: var(--mut); font-size: 14px; text-align: center; }
     #msg.err { color: #ffb4b4; }
     .link { text-align: center; font-size: 14px; color: var(--mut); }
@@ -57,9 +57,19 @@
           <input id="key" autocapitalize="off" autocomplete="off" placeholder="staff or admin key">
         </div>
         
-        <div class="field" id="nameField" hidden>
-          <label for="by" style="color: #4c8dff; font-weight: bold;">Your Name (Required for staff)</label>
-          <input id="by" autocapitalize="words" autocomplete="off" placeholder="Enter your name">
+        <!-- This section only appears if a Staff key is entered -->
+        <div id="staffFields" hidden>
+          <div class="field">
+            <label for="by" style="color: #4c8dff; font-weight: bold;">Your Name (Required)</label>
+            <input id="by" autocapitalize="words" autocomplete="off" placeholder="Enter your name">
+          </div>
+          <div class="field">
+            <label for="role">Station</label>
+            <select id="role">
+              <option value="in">Gate (Event Check-in)</option>
+              <option value="dinner">Dining Hall (Dinner Pass)</option>
+            </select>
+          </div>
         </div>
 
         <button class="primary" id="go">Continue</button>
@@ -102,9 +112,10 @@
       $('url').value = cfg.url || '';
       $('key').value = cfg.key || '';
       $('by').value = cfg.by || '';
+      $('role').value = cfg.station || 'in';
       
       if (cfg.role === 'staff') {
-        $('nameField').hidden = false;
+        $('staffFields').hidden = false;
       }
     }
 
@@ -144,10 +155,10 @@
                   
                   $('routing').hidden = true;
                   $('setup').hidden = false;
-                  $('nameField').hidden = false;
+                  $('staffFields').hidden = false;
                   $('go').textContent = 'Start Scanning';
                   $('by').focus();
-                  message('Key verified. Please enter your name.', false);
+                  message('Key verified. Please enter your name and station.', false);
                 }
               } else {
                 showSetup();
@@ -162,12 +173,15 @@
 
     function saveAndGo() {
       var name = $('by').value.trim();
+      var station = $('role').value;
+      
       if (!name) {
         message('You must enter your name to scan tickets.', true);
         return;
       }
       
       cfg.by = name;
+      cfg.station = station;
       save();
       
       $('who').textContent = 'Staff Scanner';
@@ -178,7 +192,7 @@
     }
 
     $('go').onclick = function () {
-      if (loginRole === 'staff' && !$('nameField').hidden) {
+      if (loginRole === 'staff' && !$('staffFields').hidden) {
         saveAndGo();
       } else {
         checkKey();
@@ -193,7 +207,7 @@
       cfg = {};
       loginRole = '';
       $('go').textContent = 'Continue';
-      $('nameField').hidden = true;
+      $('staffFields').hidden = true;
       showSetup();
       message('');
     };
@@ -201,7 +215,7 @@
     if (cfg.url && cfg.key) {
       if (cfg.role === 'admin') {
         location.replace('admin.html');
-      } else if (cfg.role === 'staff' && cfg.by) {
+      } else if (cfg.role === 'staff' && cfg.by && cfg.station) {
         location.replace('scanner.html');
       } else {
         showSetup();
