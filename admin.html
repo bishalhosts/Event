@@ -31,8 +31,17 @@
     .top h1 { font-size: 22px; margin: 0; }
     .top small { display: block; color: var(--mut); font-size: 13px; font-weight: 400; }
     .top button { padding: 10px 14px; border: 0; border-radius: 10px; font: inherit; font-weight: 600;
-                  cursor: pointer; background: var(--line); color: var(--fg); }
+                  cursor: pointer; background: var(--accent); color: #fff; }
     .top button:disabled { opacity: .6; cursor: not-allowed; }
+
+    /* ---- TABS ---- */
+    .tabs { display: flex; gap: 8px; }
+    .tabs button {
+      flex: 1; padding: 12px; border: 0; border-radius: 12px;
+      font: inherit; font-weight: 700; cursor: pointer;
+      background: var(--line); color: var(--fg); transition: background .2s;
+    }
+    .tabs button.active { background: var(--accent); color: #fff; }
 
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
 
@@ -110,7 +119,7 @@
           <h1 id="orgName">Dashboard</h1>
           <small id="eventTitle">Live check-in</small>
         </div>
-        <button id="refresh">Refresh</button>
+        <button id="refresh">Refresh Now</button>
       </div>
 
       <div id="statusBox" class="idle">
@@ -118,30 +127,40 @@
         <span class="sub" id="statusSub">No check-ins yet</span>
       </div>
 
-      <!-- GATE CHECK-IN PROGRESS -->
-      <div class="card">
-        <h2>Gate Check-in Progress</h2>
-        <div class="pct"><span id="pctNum">0</span><span>%</span></div>
-        <div class="bar"><i id="barFill"></i></div>
-        <div class="stats">
-          <div class="stat ok"><b id="statIn">0</b><small>Checked-in</small></div>
-          <div class="stat warn"><b id="statLeft">0</b><small>Remaining</small></div>
-          <div class="stat total"><b id="statTotal">0</b><small>Total</small></div>
+      <!-- TABS -->
+      <div class="tabs">
+        <button id="tabGate" class="active">Gate Check-in</button>
+        <button id="tabDinner">Dinner Pass</button>
+      </div>
+
+      <!-- GATE VIEW -->
+      <div id="viewGate">
+        <div class="card">
+          <h2>Gate Check-in Progress</h2>
+          <div class="pct"><span id="pctNum">0</span><span>%</span></div>
+          <div class="bar"><i id="barFill"></i></div>
+          <div class="stats">
+            <div class="stat ok"><b id="statIn">0</b><small>Checked-in</small></div>
+            <div class="stat warn"><b id="statLeft">0</b><small>Remaining</small></div>
+            <div class="stat total"><b id="statTotal">0</b><small>Total</small></div>
+          </div>
         </div>
       </div>
 
-      <!-- DINNER PASS PROGRESS -->
-      <div class="card">
-        <h2>Dinner Pass Progress</h2>
-        <div class="pct" style="color:#f0b429;"><span id="dinnerPctNum">0</span><span>%</span></div>
-        <div class="bar"><i id="dinnerBarFill"
-             style="background:linear-gradient(90deg,#d98a00,#f0b429);"></i></div>
-        <div class="stats" style="grid-template-columns:1fr 1fr;">
-          <div class="stat warn"><b id="dinnerIn">0</b><small>Served</small></div>
-          <div class="stat total"><b id="dinnerTotal">0</b><small>Total Tickets</small></div>
+      <!-- DINNER VIEW -->
+      <div id="viewDinner" hidden>
+        <div class="card">
+          <h2>Dinner Pass Progress</h2>
+          <div class="pct" style="color:#f0b429;"><span id="dinnerPctNum">0</span><span>%</span></div>
+          <div class="bar"><i id="dinnerBarFill"
+               style="background:linear-gradient(90deg,#d98a00,#f0b429);"></i></div>
+          <div class="stats" style="grid-template-columns:1fr 1fr;">
+            <div class="stat warn"><b id="dinnerIn">0</b><small>Served</small></div>
+            <div class="stat total"><b id="dinnerTotal">0</b><small>Total Tickets</small></div>
+          </div>
+          <div style="margin-top:14px;font-size:13px;color:var(--mut);text-align:center;"
+               id="lastDinner">No dinner scans yet</div>
         </div>
-        <div style="margin-top:14px;font-size:13px;color:var(--mut);text-align:center;"
-             id="lastDinner">No dinner scans yet</div>
       </div>
 
       <div class="card">
@@ -168,14 +187,14 @@
     try { cfg = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) { cfg = {}; }
 
     var CACHE_KEY = 'adminCache:' + (cfg.url || '');
-    var REFRESH_MS = 8000;
+    var TAB_KEY   = 'adminTab';
 
     var data       = null;
     var lastOk     = 0;
-    var timer      = null;
     var tickTimer  = null;
     var inFlight   = false;
     var stopped    = false;
+    var currentTab = 'gate';
 
     function isAdmin() { return cfg.role === 'admin' && cfg.url && cfg.key; }
     function pick(v, fallback) {
@@ -221,6 +240,27 @@
       } catch (e) { return null; }
     }
 
+    // ---------------- Tabs ----------------
+    function setTab(t) {
+      currentTab = (t === 'dinner') ? 'dinner' : 'gate';
+      try { localStorage.setItem(TAB_KEY, currentTab); } catch (e) {}
+
+      if (currentTab === 'gate') {
+        $('tabGate').className = 'active';
+        $('tabDinner').className = '';
+        $('viewGate').hidden = false;
+        $('viewDinner').hidden = true;
+      } else {
+        $('tabDinner').className = 'active';
+        $('tabGate').className = '';
+        $('viewGate').hidden = true;
+        $('viewDinner').hidden = false;
+      }
+    }
+
+    $('tabGate').onclick   = function () { setTab('gate'); };
+    $('tabDinner').onclick = function () { setTab('dinner'); };
+
     // ---------------- Render ----------------
     function renderStatus(status) {
       var box = $('statusBox');
@@ -248,18 +288,18 @@
 
       // Gate progress
       var pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
-      $('pctNum').textContent   = Math.round(pct);
-      $('barFill').style.width  = pct + '%';
-      $('statIn').textContent   = pick(d.checkedIn, 0);
-      $('statLeft').textContent = pick(d.remaining, 0);
-      $('statTotal').textContent= pick(d.total,     0);
+      $('pctNum').textContent    = Math.round(pct);
+      $('barFill').style.width   = pct + '%';
+      $('statIn').textContent    = pick(d.checkedIn, 0);
+      $('statLeft').textContent  = pick(d.remaining, 0);
+      $('statTotal').textContent = pick(d.total,     0);
 
       // Dinner progress
       var dPct = Math.max(0, Math.min(100, Number(d.dinnerPct) || 0));
-      $('dinnerPctNum').textContent   = Math.round(dPct);
-      $('dinnerBarFill').style.width  = dPct + '%';
-      $('dinnerIn').textContent       = pick(d.dinnerTotal, 0);
-      $('dinnerTotal').textContent    = pick(d.total,       0);
+      $('dinnerPctNum').textContent  = Math.round(dPct);
+      $('dinnerBarFill').style.width = dPct + '%';
+      $('dinnerIn').textContent      = pick(d.dinnerTotal, 0);
+      $('dinnerTotal').textContent   = pick(d.total,       0);
 
       if (d.dinnerAgo !== null && d.dinnerAgo !== undefined) {
         $('lastDinner').textContent =
@@ -285,7 +325,7 @@
       }
     }
 
-    // ---------------- Fetch ----------------
+    // ---------------- Fetch (only on button / return) ----------------
     function fetchAdmin(showSpin) {
       if (inFlight || stopped) return;
       inFlight = true;
@@ -344,17 +384,8 @@
       xhr.send();
     }
 
-    // ---------------- Start / stop ----------------
-    function start() {
-      stop();
-      stopped = false;
-      fetchAdmin(false);
-      timer     = setInterval(function () { fetchAdmin(false); }, REFRESH_MS);
-      tickTimer = setInterval(tickUpdated, 1000);
-    }
-
     function stop() {
-      if (timer)     { clearInterval(timer);     timer = null; }
+      stopped = true;
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     }
 
@@ -368,6 +399,11 @@
       $('needSetup').hidden = true;
       $('app').hidden = false;
 
+      // Restore last tab
+      var savedTab = 'gate';
+      try { savedTab = localStorage.getItem(TAB_KEY) || 'gate'; } catch (e) {}
+      setTab(savedTab);
+
       var c = loadCache();
       if (c) {
         render(c.data);
@@ -375,14 +411,18 @@
         tickUpdated();
       }
 
-      start();
+      // Fetch ONCE on open
+      fetchAdmin(false);
 
-      window.addEventListener('online',  function () { fetchAdmin(true); });
-      window.addEventListener('offline', function () { tickUpdated(); });
+      // Only the "X seconds ago" label ticks — no network
+      tickTimer = setInterval(tickUpdated, 1000);
 
+      // Refresh once when returning to the page (not polling)
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') fetchAdmin(false);
       });
+
+      window.addEventListener('online', function () { fetchAdmin(true); });
     })();
 
     // ---------------- UI events ----------------
@@ -393,6 +433,7 @@
       try {
         localStorage.removeItem('cfg');
         localStorage.removeItem(CACHE_KEY);
+        localStorage.removeItem(TAB_KEY);
       } catch (e) {}
       location.replace('index.html');
     };
