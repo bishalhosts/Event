@@ -1,11 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Scanner</title>
-  
+
   <!-- PWA SETUP -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b1020">
@@ -15,44 +14,58 @@
   <meta name="apple-mobile-web-app-title" content="Check-in">
 
   <style>
-    :root { --bg: #0b1020; --card: #141a2e; --line: #2a3243; --fg: #f2f4f8; --mut: #98a2b6; --ok: #1f9d55; --warn: #d98a00; --bad: #c93a3a; --accent: #4c8dff; }
+    :root { --bg:#0b1020; --card:#141a2e; --line:#2a3243; --fg:#f2f4f8; --mut:#98a2b6;
+            --ok:#1f9d55; --warn:#d98a00; --bad:#c93a3a; --accent:#4c8dff; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html, body { margin: 0; min-height: 100%; }
-    body { background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+    body {
+      background: var(--bg); color: var(--fg);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
     .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    
+
     .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .bar .title { min-width: 0; }
-    .bar .title small { display: block; color: var(--mut); font-size: 12px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar .title small { display: block; color: var(--mut); font-size: 12px; font-weight: 400;
+                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #count { font-size: 18px; font-weight: 700; }
-    
-    .toggle { display: flex; gap: 8px; margin-bottom: 4px; }
-    .toggle button { flex: 1; padding: 10px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--line); color: var(--fg); transition: background .2s; }
+
+    .toggle { display: flex; gap: 8px; }
+    .toggle button { flex: 1; padding: 10px; border: 0; border-radius: 10px;
+                     font: inherit; font-weight: 600; cursor: pointer;
+                     background: var(--line); color: var(--fg); transition: background .2s; }
     .toggle button.active { background: var(--accent); color: #fff; }
-    
-    .frame { position: relative; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--line); aspect-ratio: 1/1; max-height: 52vh; margin: 0 auto; width: 100%; min-height: 220px; }
+
+    .frame { position: relative; border-radius: 16px; overflow: hidden; background: #000;
+             border: 1px solid var(--line); aspect-ratio: 1/1; max-height: 52vh;
+             margin: 0 auto; width: 100%; min-height: 220px; }
     #reader { width: 100%; height: 100%; }
     #reader video { width: 100% !important; height: 100% !important; object-fit: cover; }
     #reader img { display: none; }
+
     #cam { margin: 0; color: var(--mut); font-size: 14px; text-align: center; min-height: 20px; }
     #cam.err { color: #ffb4b4; }
-    #status { border-radius: 16px; padding: 22px 16px; text-align: center; background: var(--card); border: 1px solid var(--line); transition: background .15s; }
-    #status.ok { background: var(--ok); border-color: var(--ok); }
+
+    #status { border-radius: 16px; padding: 22px 16px; text-align: center;
+              background: var(--card); border: 1px solid var(--line); transition: background .15s; }
+    #status.ok      { background: var(--ok);   border-color: var(--ok); }
     #status.already { background: var(--warn); border-color: var(--warn); }
-    #status.invalid, #status.denied, #status.error { background: var(--bad); border-color: var(--bad); }
+    #status.invalid,
+    #status.denied,
+    #status.error   { background: var(--bad);  border-color: var(--bad); }
     #big { font-size: 34px; font-weight: 800; margin: 0; }
     #sub { font-size: 18px; margin: 6px 0 0; color: #e6e9f0; overflow-wrap: anywhere; }
-    
+
     form { display: flex; gap: 8px; }
-    form input { flex: 1; min-width: 0; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line); background: #0b1020; color: var(--fg); font: inherit; }
-    button { padding: 13px 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--line); color: var(--fg); }
-    button.danger { background: #c93a3a; color: #fff; }
-    #retry { width: 100%; margin-top: 8px; }
-    @media (min-width: 700px) {
-      body { padding-top: 32px; }
-      .frame { max-height: 420px; }
-    }
+    form input { flex: 1; min-width: 0; padding: 13px 14px; border-radius: 10px;
+                 border: 1px solid var(--line); background: #0b1020; color: var(--fg); font: inherit; }
+    button { padding: 13px 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 600;
+             cursor: pointer; background: var(--line); color: var(--fg); }
+    button.danger { background: var(--bad); color: #fff; }
+    #retry { width: 100%; }
+    @media (min-width: 700px) { body { padding-top: 32px; } .frame { max-height: 420px; } }
   </style>
 </head>
 
@@ -78,50 +91,91 @@
       </div>
       <p id="cam"></p>
       <button id="retry" hidden>Retry camera</button>
+
       <div id="status">
         <p id="big">Ready</p>
         <p id="sub">Point the camera at a ticket</p>
       </div>
+
       <form id="manual">
         <input id="code" placeholder="Or type the ticket code" autocomplete="off" autocapitalize="off">
         <button type="submit">Check</button>
       </form>
     </section>
   </div>
-  
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js" onerror="window.libraryFailed = true;"></script>
-  
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"
+          onerror="window.libraryFailed = true;"></script>
+
   <script>
-    var cfg = {};
-    try { cfg = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) {}
-
     var $ = function (id) { return document.getElementById(id); };
-    var busy = false, scanner = null;
 
-    if (cfg.role !== 'staff' || !cfg.by) {
+    var cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) { cfg = {}; }
+
+    // Guard: must be a signed-in staff member with a name
+    if (cfg.role !== 'staff' || !cfg.by || !cfg.url || !cfg.key) {
       location.replace('index.html');
     }
 
-    var scanMode = cfg.station || 'in';
+    var scanMode   = cfg.station === 'dinner' ? 'dinner' : 'in';
+    var busy       = false;
+    var scanner    = null;
+    var list       = null;   // gate list:  { codeLower: {n, d, o, t} }
+    var dList      = null;   // dinner list: { codeLower: 'served' }
+    var total      = 0;
+    var inCount    = 0;
+    var dinnerCount= 0;
+    var queue      = [];
+    var sending    = false;
+    var dirty      = false;
+    var offline    = false;
+    var resetT     = null;
+    var lastTok    = '';
+    var lastAt     = 0;
+    var syncTimer  = null;
 
+    // ---------------- UI ----------------
     function updateToggleUI() {
       if (scanMode === 'in') {
         $('btnGate').className = 'active';
         $('btnDinner').className = '';
-        $('sub').textContent = 'Scanning for Event Check-in';
+        if (!busy) { $('big').textContent = 'Ready'; $('sub').textContent = 'Scanning for Event Check-in'; }
       } else {
         $('btnDinner').className = 'active';
         $('btnGate').className = '';
-        $('sub').textContent = 'Scanning for Dinner Pass';
+        if (!busy) { $('big').textContent = 'Ready'; $('sub').textContent = 'Scanning for Dinner Pass'; }
       }
       showCount();
     }
 
-    $('btnGate').onclick = function() { scanMode = 'in'; updateToggleUI(); };
-    $('btnDinner').onclick = function() { scanMode = 'dinner'; updateToggleUI(); };
+    $('btnGate').onclick   = function () { scanMode = 'in';     updateToggleUI(); };
+    $('btnDinner').onclick = function () { scanMode = 'dinner'; updateToggleUI(); };
 
-    var voiceOK = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
-    var audioPrimed = false;
+    function showCount() {
+      if (!list) { $('count').textContent = 'Loading…'; return; }
+      var s;
+      if (scanMode === 'in') {
+        s = inCount + ' in · ' + Math.max(0, total - inCount) + ' to go';
+      } else {
+        s = dinnerCount + ' served · ' + Math.max(0, total - dinnerCount) + ' to go';
+      }
+      if (queue.length) {
+        s += offline ? ' · offline, ' + queue.length + ' waiting'
+                     : ' · saving ' + queue.length;
+      }
+      $('count').textContent = s;
+    }
+
+    function setStatus(cls, big, sub) {
+      $('status').className = cls;
+      $('big').textContent  = big;
+      $('sub').textContent  = sub;
+    }
+
+    // ---------------- Voice + vibration ----------------
+    var voiceOK      = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+    var audioPrimed  = false;
 
     function pickVoice() {
       if (!voiceOK) return null;
@@ -160,11 +214,19 @@
     }
 
     function soundFor(resultType) {
-      if (resultType === 'ok') speak('Checked in');
-      else if (resultType === 'already') speak('Already checked in');
-      else if (resultType === 'invalid') speak('Invalid QR', true);
-      else if (resultType === 'denied') speak('Wrong staff key', true);
-      else if (resultType === 'error') speak('No connection', true);
+      if (resultType === 'ok')            speak('Checked in');
+      else if (resultType === 'already')  speak('Already checked in');
+      else if (resultType === 'invalid')  speak('Invalid QR', true);
+      else if (resultType === 'denied')   speak('Wrong staff key', true);
+      else                                speak('No connection', true);
+    }
+
+    function vibrateFor(resultType) {
+      if (!navigator.vibrate) return;
+      if (resultType === 'ok')            navigator.vibrate(80);
+      else if (resultType === 'already')  navigator.vibrate([150, 80, 150]);
+      else if (resultType === 'invalid')  navigator.vibrate([80, 60, 80, 60, 80]);
+      else                                navigator.vibrate([120, 80, 120]);
     }
 
     if (voiceOK) {
@@ -172,82 +234,58 @@
       pickVoice();
     }
 
-    function vibrateFor(resultType) {
-      if (!navigator.vibrate) return;
-      if (resultType === 'ok') navigator.vibrate(80);
-      else if (resultType === 'already') navigator.vibrate([150, 80, 150]);
-      else if (resultType === 'invalid') navigator.vibrate([80, 60, 80, 60, 80]);
-      else navigator.vibrate([120, 80, 120]);
-    }
+    document.addEventListener('click', primeAudio, { once: true });
 
-    function initUI() {
-      $('app').hidden = false;
-      $('eventName').textContent = cfg.event || '';
-      $('staffName').textContent = 'Staff: ' + cfg.by;
-      updateToggleUI();
-      start();
-    }
-
-    $('logout').onclick = function () {
-      if (confirm('Are you sure you want to log out?')) {
-        try { localStorage.removeItem('cfg'); } catch (e) {}
-        location.replace('index.html');
-      }
-    };
-
-    function call(params, callback, errorCallback) {
+    // ---------------- Network helper ----------------
+    function call(params, onOk, onErr) {
       var q = [];
       for (var k in params) {
-        if (params.hasOwnProperty(k)) {
+        if (Object.prototype.hasOwnProperty.call(params, k)) {
           q.push(k + '=' + encodeURIComponent(params[k]));
         }
       }
-      var url = cfg.url + '?key=' + encodeURIComponent(cfg.key) + '&t=' + Date.now() + '&' + q.join('&');
-      
+      var url = cfg.url +
+                '?key=' + encodeURIComponent(cfg.key) +
+                '&t='   + Date.now() +
+                (q.length ? '&' + q.join('&') : '');
+
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url, true);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-          if (xhr.status === 200) {
-            try {
-              var r = JSON.parse(xhr.responseText);
-              if (callback) callback(r);
-            } catch(e) { if (errorCallback) errorCallback(e); }
-          } else {
-            if (errorCallback) errorCallback(new Error('HTTP ' + xhr.status));
-          }
+      xhr.timeout = 15000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status === 200) {
+          try {
+            var r = JSON.parse(xhr.responseText);
+            onOk && onOk(r);
+          } catch (e) { onErr && onErr(e); }
+        } else {
+          onErr && onErr(new Error('HTTP ' + xhr.status));
         }
       };
+      xhr.ontimeout = function () { onErr && onErr(new Error('timeout')); };
+      xhr.onerror   = function () { onErr && onErr(new Error('network')); };
       xhr.send();
     }
 
-    var list = null;    // Gate List
-    var dList = null;   // Dinner List
-    var total = 0, inCount = 0, dinnerCount = 0;
-    var queue = [], sending = false, dirty = false, offline = false;
-    var resetT = null, lastTok = '', lastAt = 0;
-
+    // ---------------- Offline queue ----------------
     function qkey() { return 'queue:' + (cfg.url || ''); }
-    function saveQueue() { try { localStorage.setItem(qkey(), JSON.stringify(queue)); } catch (e) {} }
-    
+    function saveQueue() {
+      try { localStorage.setItem(qkey(), JSON.stringify(queue)); } catch (e) {}
+    }
+    function loadQueue() {
+      try {
+        var a = JSON.parse(localStorage.getItem(qkey()) || '[]');
+        queue = Array.isArray(a) ? a : [];
+      } catch (e) { queue = []; }
+    }
+
     function clock() {
       var d = new Date();
       return d.toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu' });
     }
 
-    function showCount() {
-      if (!list) return;
-      if (scanMode === 'in') {
-        var s = inCount + ' in · ' + (total - inCount) + ' to go';
-        if (queue.length) s += offline ? ' · offline, ' + queue.length + ' waiting' : ' · saving ' + queue.length;
-        $('count').textContent = s;
-      } else {
-        var s = dinnerCount + ' served · ' + (total - dinnerCount) + ' to go';
-        if (queue.length) s += offline ? ' · offline, ' + queue.length + ' waiting' : ' · saving ' + queue.length;
-        $('count').textContent = s;
-      }
-    }
-
+    // ---------------- List sync ----------------
     function applyList(rows, dinnerRows) {
       var m = {}, n = 0;
       for (var i = 0; i < rows.length; i++) {
@@ -255,20 +293,19 @@
         m[String(r[0]).toLowerCase()] = { n: r[1], d: r[2], o: r[3], t: r[4] };
         if (r[4]) n++;
       }
+      // Overlay pending queued check-ins on top of server data
       for (var j = 0; j < queue.length; j++) {
         var q = queue[j];
         var x = m[q.code.toLowerCase()];
         if (x && !x.t && q.mode === 'in') { x.t = q.time || 'earlier'; n++; }
       }
-      list = m;
-      total = rows.length;
-      inCount = n;
+      list     = m;
+      total    = rows.length;
+      inCount  = n;
 
-      var dm = {};
-      var dn = 0;
+      var dm = {}, dn = 0;
       for (var k = 0; k < dinnerRows.length; k++) {
-        var dr = dinnerRows[k];
-        dm[String(dr[0]).toLowerCase()] = dr[1];
+        dm[String(dinnerRows[k][0]).toLowerCase()] = 'served';
         dn++;
       }
       for (var l = 0; l < queue.length; l++) {
@@ -277,7 +314,7 @@
           dn++;
         }
       }
-      dList = dm;
+      dList       = dm;
       dinnerCount = dn;
 
       showCount();
@@ -286,76 +323,46 @@
     function sync() {
       if (list && (queue.length || sending)) return;
       dirty = false;
-      
-      call({ action: 'list' }, function(r) {
+
+      call({ action: 'list' }, function (r) {
         if (r.result === 'denied') { $('count').textContent = 'Wrong staff key'; return; }
         if (r.result !== 'list') return;
         if (list && (dirty || queue.length)) return;
-        
-        call({ action: 'dinnerlist' }, function(dr) {
-           applyList(r.rows, dr.rows || []);
-        }, function() {
-           applyList(r.rows, []);
+
+        call({ action: 'dinnerlist' }, function (dr) {
+          applyList(r.rows || [], dr.rows || []);
+        }, function () {
+          applyList(r.rows || [], []);
         });
-        
-      }, function() {
+      }, function () {
         if (!list) $('count').textContent = 'Offline';
       });
     }
 
-    function setStatus(cls, big, sub) {
-      $('status').className = cls;
-      $('big').textContent = big;
-      $('sub').textContent = sub;
-    }
-
-    function result(r) {
-      var who = [];
-      if (r.name) who.push(r.name);
-      if (r.designation) who.push(r.designation);
-      if (r.organization) who.push(r.organization);
-      var whoStr = who.join(', ');
-
-      var map = {
-        ok: ['Welcome', whoStr],
-        already: ['Already used', (r.name || '') + ' came in at ' + (r.checkedInAt || '')],
-        invalid: ['Not a valid ticket', 'Check the code and try again'],
-        denied: ['Wrong staff key', 'Tap Logout and enter it again'],
-        error: ['No connection', 'Check the internet and try again']
-      };
-      var m = map[r.result] || map.error;
-      setStatus(map[r.result] ? r.result : 'error', m[0], m[1]);
-      soundFor(r.result);
-      vibrateFor(r.result);
-      clearTimeout(resetT);
-      resetT = setTimeout(function () { 
-        if (scanMode === 'in') setStatus('', 'Ready', 'Scanning for Event Check-in');
-        else setStatus('', 'Ready', 'Scanning for Dinner Pass');
-      }, 2500);
-      setTimeout(function () { busy = false; }, 500);
-    }
-
+    // ---------------- Flush queue ----------------
     function flush() {
       if (sending || !queue.length) return;
       sending = true;
-      var q = queue[0];
+      var q   = queue[0];
       var act = q.mode === 'dinner' ? 'dinner' : 'scan';
-      
-      call({ action: act, token: q.code, by: cfg.by }, function(r) {
+
+      call({ action: act, token: q.code, by: cfg.by }, function (r) {
         offline = false;
+
         if (r.result === 'denied') {
           sending = false;
           showCount();
           result(r);
           return;
         }
+
         queue.shift();
         saveQueue();
         dirty = true;
-        
+
         if (r.result === 'already') {
-          if (q.mode === 'in') {
-            var p = list && list[q.code.toLowerCase()];
+          if (q.mode === 'in' && list) {
+            var p = list[q.code.toLowerCase()];
             if (p && r.checkedInAt) p.t = r.checkedInAt;
           }
           result(r);
@@ -364,10 +371,11 @@
           soundFor('error');
           vibrateFor('error');
         }
+
         sending = false;
         showCount();
         flush();
-      }, function() {
+      }, function () {
         offline = true;
         sending = false;
         showCount();
@@ -375,59 +383,98 @@
       });
     }
 
+    // ---------------- Result display ----------------
+    function result(r) {
+      var who = [];
+      if (r.name)         who.push(r.name);
+      if (r.designation)  who.push(r.designation);
+      if (r.organization) who.push(r.organization);
+      var whoStr = who.join(', ');
+
+      var map = {
+        ok:      ['Welcome',              whoStr],
+        already: ['Already used',         (r.name || '') + ' came in at ' + (r.checkedInAt || '')],
+        invalid: ['Not a valid ticket',   'Check the code and try again'],
+        denied:  ['Wrong staff key',      'Tap Logout and enter it again'],
+        error:   ['No connection',        'Check the internet and try again']
+      };
+      var m   = map[r.result] || map.error;
+      var cls = map[r.result] ? r.result : 'error';
+      setStatus(cls, m[0], m[1]);
+      soundFor(r.result);
+      vibrateFor(r.result);
+
+      clearTimeout(resetT);
+      resetT = setTimeout(function () {
+        busy = false;
+        if (scanMode === 'in') setStatus('', 'Ready', 'Scanning for Event Check-in');
+        else                   setStatus('', 'Ready', 'Scanning for Dinner Pass');
+      }, 2500);
+    }
+
+    // ---------------- Slow (online) check ----------------
     function slowCheck(code) {
       setStatus('', 'Checking…', 'Please wait');
       var act = scanMode === 'dinner' ? 'dinner' : 'scan';
-      
-      call({ action: act, token: code, by: cfg.by }, function(r) {
+
+      call({ action: act, token: code, by: cfg.by }, function (r) {
         if (r.result === 'ok') {
           if (scanMode === 'in' && list) {
             var p = list[code.toLowerCase()];
-            if (p && !p.t) { p.t = clock(); inCount++; showCount(); }
+            if (p && !p.t) { p.t = clock(); inCount++; }
           } else if (scanMode === 'dinner' && dList) {
-             dList[code.toLowerCase()] = 'queued';
-             dinnerCount++; showCount();
+            dList[code.toLowerCase()] = 'served';
+            dinnerCount++;
           }
+          showCount();
         }
         result(r);
-      }, function() {
+      }, function () {
         result({ result: 'error' });
       });
     }
 
+    // ---------------- Instant (offline-first) check ----------------
     function check(raw) {
       var code = String(raw || '').split('|').pop().trim();
-      var now = Date.now();
-      if (busy || !code || (code === lastTok && now - lastAt < 4000)) return;
+      var now  = Date.now();
+      if (busy || !code) return;
+      if (code === lastTok && now - lastAt < 4000) return;
+
       lastTok = code; lastAt = now; busy = true;
-      
+
       if (scanMode === 'in') {
         var p = list && list[code.toLowerCase()];
         if (!p) return slowCheck(code);
         if (p.t) { result({ result: 'already', name: p.n, checkedInAt: p.t }); return; }
+
         p.t = clock(); inCount++; dirty = true;
         result({ result: 'ok', name: p.n, designation: p.d, organization: p.o });
-        
+
         queue.push({ code: code, mode: 'in', time: p.t });
         saveQueue(); showCount(); flush();
-      } 
-      else {
-        var dp = dList && dList[code.toLowerCase()];
-        var p = list && list[code.toLowerCase()];
-        var name = p ? p.n : 'Guest';
-        
-        if (!dList) return slowCheck(code);
-        if (dp) { result({ result: 'already', name: name, checkedInAt: 'earlier' }); return; }
-        
-        dList[code.toLowerCase()] = 'queued';
-        dinnerCount++; dirty = true;
-        result({ result: 'ok', name: name, designation: p ? p.d : '', organization: p ? p.o : '' });
-        
-        queue.push({ code: code, mode: 'dinner', time: clock() });
-        saveQueue(); showCount(); flush();
+        return;
       }
+
+      // Dinner mode
+      var dp   = dList && dList[code.toLowerCase()];
+      var gate = list  && list[code.toLowerCase()];
+      var name = gate ? gate.n : 'Guest';
+
+      if (!dList) return slowCheck(code);
+      if (dp) { result({ result: 'already', name: name, checkedInAt: 'earlier' }); return; }
+
+      dList[code.toLowerCase()] = 'queued';
+      dinnerCount++; dirty = true;
+      result({ result: 'ok', name: name,
+               designation:  gate ? gate.d : '',
+               organization: gate ? gate.o : '' });
+
+      queue.push({ code: code, mode: 'dinner', time: clock() });
+      saveQueue(); showCount(); flush();
     }
 
+    // ---------------- Camera ----------------
     function camFail(msg) {
       $('cam').textContent = msg;
       $('cam').classList.add('err');
@@ -453,17 +500,12 @@
         return;
       }
 
-      try { queue = JSON.parse(localStorage.getItem(qkey()) || '[]'); } catch (e) { queue = []; }
-      sync();
-      flush();
-      setInterval(sync, 30000);
-
       try {
         scanner = new Html5Qrcode('reader', {
           formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
           experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         });
-      } catch(e) {
+      } catch (e) {
         camFail('This browser is too old for the camera scanner. Please type the code below.');
         return;
       }
@@ -484,17 +526,17 @@
         $('retry').hidden = true;
       }).catch(function (err) {
         var name = (err && err.name) || '';
-        var msg = 'Camera failed to start.';
+        var msg;
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-          msg = 'Camera permission was denied. Tap the lock icon → Site settings → Camera → Allow, then tap Retry.';
+          msg = 'Camera permission denied. Tap the lock icon → Site settings → Camera → Allow, then Retry.';
         } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
           msg = 'No camera found on this device.';
         } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-          msg = 'Camera is being used by another app. Close other camera apps and tap Retry.';
+          msg = 'Camera is being used by another app. Close it and tap Retry.';
         } else if (name === 'SecurityError') {
-          msg = 'Camera blocked by the browser. Make sure the page is on HTTPS.';
+          msg = 'Camera blocked. Make sure the page is on HTTPS.';
         } else {
-          msg = 'Camera failed: ' + (err && err.message ? err.message : name || 'unknown error') + '. Tap Retry.';
+          msg = 'Camera failed: ' + (err && err.message ? err.message : name || 'unknown') + '. Tap Retry.';
         }
         camFail(msg);
         scanner = null;
@@ -515,9 +557,33 @@
       return false;
     };
 
-    document.addEventListener('click', primeAudio, { once: true });
+    $('logout').onclick = function () {
+      if (!confirm('Are you sure you want to log out?')) return;
+      try { localStorage.removeItem('cfg'); } catch (e) {}
+      location.replace('index.html');
+    };
 
-    initUI();
+    // ---------------- Boot ----------------
+    (function initUI() {
+      $('app').hidden = false;
+      $('eventName').textContent = cfg.event || '';
+      $('staffName').textContent = 'Staff: ' + cfg.by;
+      updateToggleUI();
+
+      loadQueue();
+      sync();
+      flush();
+      syncTimer = setInterval(sync, 30000);
+
+      // Re-sync + retry queue when network returns
+      window.addEventListener('online', function () {
+        offline = false;
+        sync();
+        flush();
+      });
+
+      start();
+    })();
   </script>
 </body>
 </html>
