@@ -27,7 +27,6 @@
     .bar .title small { display: block; color: var(--mut); font-size: 12px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #count { font-size: 18px; font-weight: 700; }
     
-    /* Mode Toggle */
     .toggle { display: flex; gap: 8px; margin-bottom: 4px; }
     .toggle button { flex: 1; padding: 10px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--line); color: var(--fg); transition: background .2s; }
     .toggle button.active { background: var(--accent); color: #fff; }
@@ -69,7 +68,6 @@
         <button id="logout" class="danger">Logout</button>
       </div>
 
-      <!-- Mode Toggle -->
       <div class="toggle">
         <button id="btnGate">Gate Check-in</button>
         <button id="btnDinner">Dinner Pass</button>
@@ -100,13 +98,11 @@
     var $ = function (id) { return document.getElementById(id); };
     var busy = false, scanner = null;
 
-    // Redirect back if they don't have a name or station
     if (cfg.role !== 'staff' || !cfg.by) {
       location.replace('index.html');
     }
 
-    // ---------- MODE TOGGLE ----------
-    var scanMode = cfg.station || 'in'; // Default to what they chose on login
+    var scanMode = cfg.station || 'in';
 
     function updateToggleUI() {
       if (scanMode === 'in') {
@@ -118,19 +114,12 @@
         $('btnGate').className = '';
         $('sub').textContent = 'Scanning for Dinner Pass';
       }
+      showCount();
     }
 
-    $('btnGate').onclick = function() {
-      scanMode = 'in';
-      updateToggleUI();
-    };
+    $('btnGate').onclick = function() { scanMode = 'in'; updateToggleUI(); };
+    $('btnDinner').onclick = function() { scanMode = 'dinner'; updateToggleUI(); };
 
-    $('btnDinner').onclick = function() {
-      scanMode = 'dinner';
-      updateToggleUI();
-    };
-
-    // ---------- VOICE ----------
     var voiceOK = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
     var audioPrimed = false;
 
@@ -191,7 +180,6 @@
       else navigator.vibrate([120, 80, 120]);
     }
 
-    // ---------- INITIALIZE ----------
     function initUI() {
       $('app').hidden = false;
       $('eventName').textContent = cfg.event || '';
@@ -207,7 +195,6 @@
       }
     };
 
-    // ---------- BACKEND CALLS ----------
     function call(params, callback, errorCallback) {
       var q = [];
       for (var k in params) {
@@ -215,7 +202,7 @@
           q.push(k + '=' + encodeURIComponent(params[k]));
         }
       }
-      var url = cfg.url + '?key=' + encodeURIComponent(cfg.key) + '&' + q.join('&');
+      var url = cfg.url + '?key=' + encodeURIComponent(cfg.key) + '&t=' + Date.now() + '&' + q.join('&');
       
       var xhr = new XMLHttpRequest();
       xhr.open('GET', url, true);
@@ -234,8 +221,9 @@
       xhr.send();
     }
 
-    // ---------- SCANNING LOGIC ----------
-    var list = null, total = 0, inCount = 0;
+    var list = null;    // Gate List
+    var dList = null;   // Dinner List
+    var total = 0, inCount = 0, dinnerCount = 0;
     var queue = [], sending = false, dirty = false, offline = false;
     var resetT = null, lastTok = '', lastAt = 0;
 
@@ -249,12 +237,18 @@
 
     function showCount() {
       if (!list) return;
-      var s = inCount + ' in · ' + (total - inCount) + ' to go';
-      if (queue.length) s += offline ? ' · offline, ' + queue.length + ' waiting' : ' · saving ' + queue.length;
-      $('count').textContent = s;
+      if (scanMode === 'in') {
+        var s = inCount + ' in · ' + (total - inCount) + ' to go';
+        if (queue.length) s += offline ? ' · offline, ' + queue.length + ' waiting' : ' · saving ' + queue.length;
+        $('count').textContent = s;
+      } else {
+        var s = dinnerCount + ' served · ' + (total - dinnerCount) + ' to go';
+        if (queue.length) s += offline ? ' · offline, ' + queue.length + ' waiting' : ' · saving ' + queue.length;
+        $('count').textContent = s;
+      }
     }
 
-    function applyList(rows) {
+    function applyList(rows, dinnerRows) {
       var m = {}, n = 0;
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
@@ -264,22 +258,46 @@
       for (var j = 0; j < queue.length; j++) {
         var q = queue[j];
         var x = m[q.code.toLowerCase()];
-        if (x && !x.t) { x.t = q.time || 'earlier'; n++; }
+        if (x && !x.t && q.mode === 'in') { x.t = q.time || 'earlier'; n++; }
       }
       list = m;
       total = rows.length;
       inCount = n;
+
+      var dm = {};
+      var dn = 0;
+      for (var k = 0; k < dinnerRows.length; k++) {
+        var dr = dinnerRows[k];
+        dm[String(dr[0]).toLowerCase()] = dr[1];
+        dn++;
+      }
+      for (var l = 0; l < queue.length; l++) {
+        if (queue[l].mode === 'dinner') {
+          dm[queue[l].code.toLowerCase()] = 'queued';
+          dn++;
+        }
+      }
+      dList = dm;
+      dinnerCount = dn;
+
       showCount();
     }
 
     function sync() {
       if (list && (queue.length || sending)) return;
       dirty = false;
+      
       call({ action: 'list' }, function(r) {
         if (r.result === 'denied') { $('count').textContent = 'Wrong staff key'; return; }
         if (r.result !== 'list') return;
         if (list && (dirty || queue.length)) return;
-        applyList(r.rows);
+        
+        call({ action: 'dinnerlist' }, function(dr) {
+           applyList(r.rows, dr.rows || []);
+        }, function() {
+           applyList(r.rows, []);
+        });
+        
       }, function() {
         if (!list) $('count').textContent = 'Offline';
       });
@@ -311,7 +329,6 @@
       vibrateFor(r.result);
       clearTimeout(resetT);
       resetT = setTimeout(function () { 
-        // Reset back to the current mode text
         if (scanMode === 'in') setStatus('', 'Ready', 'Scanning for Event Check-in');
         else setStatus('', 'Ready', 'Scanning for Dinner Pass');
       }, 2500);
@@ -322,8 +339,6 @@
       if (sending || !queue.length) return;
       sending = true;
       var q = queue[0];
-      
-      // Determine endpoint based on current mode
       var act = q.mode === 'dinner' ? 'dinner' : 'scan';
       
       call({ action: act, token: q.code, by: cfg.by }, function(r) {
@@ -337,8 +352,8 @@
         queue.shift();
         saveQueue();
         dirty = true;
+        
         if (r.result === 'already') {
-          // Only update local list if it was a gate check-in
           if (q.mode === 'in') {
             var p = list && list[q.code.toLowerCase()];
             if (p && r.checkedInAt) p.t = r.checkedInAt;
@@ -365,10 +380,14 @@
       var act = scanMode === 'dinner' ? 'dinner' : 'scan';
       
       call({ action: act, token: code, by: cfg.by }, function(r) {
-        // Only update local list if it was a gate check-in
-        if (r.result === 'ok' && scanMode === 'in') {
-          var p = list && list[code.toLowerCase()];
-          if (p && !p.t) { p.t = clock(); inCount++; showCount(); }
+        if (r.result === 'ok') {
+          if (scanMode === 'in' && list) {
+            var p = list[code.toLowerCase()];
+            if (p && !p.t) { p.t = clock(); inCount++; showCount(); }
+          } else if (scanMode === 'dinner' && dList) {
+             dList[code.toLowerCase()] = 'queued';
+             dinnerCount++; showCount();
+          }
         }
         result(r);
       }, function() {
@@ -382,26 +401,33 @@
       if (busy || !code || (code === lastTok && now - lastAt < 4000)) return;
       lastTok = code; lastAt = now; busy = true;
       
-      var p = list && list[code.toLowerCase()];
-      
-      // If we are scanning for Dinner, we bypass the local memory check
-      // and go straight to the server, because dinner status isn't stored in the local list.
-      if (scanMode === 'dinner') {
-        slowCheck(code);
-        return;
+      if (scanMode === 'in') {
+        var p = list && list[code.toLowerCase()];
+        if (!p) return slowCheck(code);
+        if (p.t) { result({ result: 'already', name: p.n, checkedInAt: p.t }); return; }
+        p.t = clock(); inCount++; dirty = true;
+        result({ result: 'ok', name: p.n, designation: p.d, organization: p.o });
+        
+        queue.push({ code: code, mode: 'in', time: p.t });
+        saveQueue(); showCount(); flush();
+      } 
+      else {
+        var dp = dList && dList[code.toLowerCase()];
+        var p = list && list[code.toLowerCase()];
+        var name = p ? p.n : 'Guest';
+        
+        if (!dList) return slowCheck(code);
+        if (dp) { result({ result: 'already', name: name, checkedInAt: 'earlier' }); return; }
+        
+        dList[code.toLowerCase()] = 'queued';
+        dinnerCount++; dirty = true;
+        result({ result: 'ok', name: name, designation: p ? p.d : '', organization: p ? p.o : '' });
+        
+        queue.push({ code: code, mode: 'dinner', time: clock() });
+        saveQueue(); showCount(); flush();
       }
-      
-      // Normal Gate Check-in flow
-      if (!p) return slowCheck(code);
-      if (p.t) { result({ result: 'already', name: p.n, checkedInAt: p.t }); return; }
-      p.t = clock(); inCount++; dirty = true;
-      result({ result: 'ok', name: p.n, designation: p.d, organization: p.o });
-      
-      queue.push({ code: code, mode: 'in', time: p.t });
-      saveQueue(); showCount(); flush();
     }
 
-    // ---------- CAMERA ----------
     function camFail(msg) {
       $('cam').textContent = msg;
       $('cam').classList.add('err');
