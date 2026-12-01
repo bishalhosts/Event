@@ -1,11 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Check-in Login</title>
-  
+
   <!-- PWA SETUP -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b1020">
@@ -15,30 +14,48 @@
   <meta name="apple-mobile-web-app-title" content="Check-in">
 
   <style>
-    :root { --bg: #0b1020; --card: #141a2e; --line: #2a3243; --fg: #f2f4f8; --mut: #98a2b6; --accent: #4c8dff; }
+    :root { --bg:#0b1020; --card:#141a2e; --line:#2a3243; --fg:#f2f4f8; --mut:#98a2b6; --accent:#4c8dff; }
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
-    body { background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+    body {
+      background: var(--bg); color: var(--fg);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
     .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     h1 { font-size: 22px; margin: 8px 0 0; }
     p.lead { margin: 0; color: var(--mut); }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
     label { display: block; color: var(--mut); font-size: 14px; margin-bottom: 6px; }
     .field { margin-bottom: 14px; }
-    input, select { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line); background: #0b1020; color: var(--fg); font: inherit; }
+    input, select {
+      width: 100%; padding: 13px 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: #0b1020; color: var(--fg); font: inherit;
+    }
     input::placeholder { color: #6b7488; }
-    button { padding: 13px 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--line); color: var(--fg); }
+    button {
+      padding: 13px 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 600;
+      cursor: pointer; background: var(--line); color: var(--fg);
+    }
     button.primary { background: var(--accent); color: #fff; width: 100%; }
-    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-    #msg { min-height: 22px; color: var(--mut); font-size: 14px; text-align: center; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 2px;
+    }
+    #msg { min-height: 22px; color: var(--mut); font-size: 14px; text-align: center; margin: 0; }
     #msg.err { color: #ffb4b4; }
+    #msg.ok { color: #4cd07d; }
     .link { text-align: center; font-size: 14px; color: var(--mut); }
     .link a { color: var(--accent); text-decoration: none; cursor: pointer; }
-    .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #fff5; border-top-color: #fff; border-radius: 50%; animation: s .7s linear infinite; vertical-align: -3px; margin-right: 8px; }
+    .spin {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid #fff5; border-top-color: #fff; border-radius: 50%;
+      animation: s .7s linear infinite; vertical-align: -3px; margin-right: 8px;
+    }
     @keyframes s { to { transform: rotate(360deg); } }
+    .helper { font-size: 12px; color: var(--mut); margin: -8px 0 12px; }
   </style>
 </head>
-
 <body>
   <div class="wrap">
     <div>
@@ -46,21 +63,24 @@
       <p class="lead">Enter your details to continue.</p>
     </div>
 
-    <!-- We keep this visible while loading so the screen doesn't look blank -->
+    <!-- Kept visible while loading so screen is never blank -->
     <section id="setup">
       <div class="card">
         <div class="field">
           <label for="url">Web app URL</label>
-          <input id="url" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+          <input id="url" type="url" inputmode="url" autocapitalize="off" autocomplete="off"
+                 placeholder="https://script.google.com/macros/s/.../exec">
         </div>
+
         <div class="field">
           <label for="key">Key</label>
           <input id="key" autocapitalize="off" autocomplete="off" placeholder="staff or admin key">
         </div>
-        
+
+        <!-- Shown only after a staff key is verified -->
         <div id="staffFields" hidden>
           <div class="field">
-            <label for="by" style="color: #4c8dff; font-weight: bold;">Your Name (Required)</label>
+            <label for="by" style="color:#4c8dff;font-weight:bold;">Your Name (Required)</label>
             <input id="by" autocapitalize="words" autocomplete="off" placeholder="Enter your name">
           </div>
           <div class="field">
@@ -74,7 +94,7 @@
 
         <button class="primary" id="go">Continue</button>
       </div>
-      <p id="msg"></p>
+      <p id="msg" style="margin-top:10px;"></p>
     </section>
 
     <p class="link"><a id="signout" hidden>Use a different key</a></p>
@@ -82,18 +102,23 @@
 
   <script>
     var $ = function (id) { return document.getElementById(id); };
-    var cfg = {};
-    try { cfg = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) {}
 
-    var loginRole = '';
+    var cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) { cfg = {}; }
+
+    // Tracks which stage we're at:
+    //   ''      = entering url+key
+    //   'staff' = key verified, now asking for name + station
+    var stage = '';
+    var checking = false;
 
     function save() {
       try { localStorage.setItem('cfg', JSON.stringify(cfg)); } catch (e) {}
     }
 
-    function message(t, err) {
+    function message(t, kind) {
       $('msg').textContent = t || '';
-      $('msg').className = err ? 'err' : '';
+      $('msg').className = kind === 'err' ? 'err' : (kind === 'ok' ? 'ok' : '');
     }
 
     function showSetup() {
@@ -103,126 +128,176 @@
       $('key').value = cfg.key || '';
       $('by').value = cfg.by || '';
       $('role').value = cfg.station || 'in';
-      
-      if (cfg.role === 'staff') {
+
+      if (stage === 'staff') {
         $('staffFields').hidden = false;
+        $('go').textContent = 'Start Scanning';
+      } else {
+        $('staffFields').hidden = true;
+        $('go').textContent = 'Continue';
       }
     }
 
+    function setBusy(b, label) {
+      checking = b;
+      $('go').disabled = b;
+      $('go').innerHTML = b ? '<span class="spin"></span>' + (label || 'Please wait…') : (stage === 'staff' ? 'Start Scanning' : 'Continue');
+    }
+
+    // ---- STEP 1: verify URL + key against Apps Script ----
     function checkKey() {
+      if (checking) return;
+
       var url = $('url').value.trim();
       var key = $('key').value.trim();
-      
-      if (!url) { message('Enter the web app URL.', true); return; }
-      if (!key) { message('Enter your key.', true); return; }
-      
-      message('Checking key, please wait...', false);
-      $('go').textContent = 'Checking...';
-      $('go').disabled = true;
-      
+
+      if (!url) { message('Enter the web app URL.', 'err'); return; }
+      if (!/^https?:\/\//i.test(url)) { message('URL must start with http:// or https://', 'err'); return; }
+      if (!key) { message('Enter your key.', 'err'); return; }
+
+      message('Checking key, please wait…');
+      setBusy(true, 'Checking…');
+
       var xhr = new XMLHttpRequest();
-      // Added a timestamp to stop the browser from caching the response
+      // cache-buster so the browser never serves a stale login response
       xhr.open('GET', url + '?action=login&key=' + encodeURIComponent(key) + '&t=' + Date.now(), true);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-          $('go').textContent = 'Continue';
-          $('go').disabled = false;
-          
-          if (xhr.status === 200) {
-            try {
-              var r = JSON.parse(xhr.responseText);
-              if (r && r.result === 'login') {
-                if (r.role === 'admin') {
-                  cfg = { url: url, key: key, role: 'admin', event: r.event || '', org: r.org || '' };
-                  save();
-                  message('Opening Admin Dashboard...', false);
-                  setTimeout(function() { location.replace('admin.html'); }, 100);
-                } 
-                else if (r.role === 'staff') {
-                  loginRole = 'staff';
-                  cfg.url = url;
-                  cfg.key = key;
-                  cfg.role = 'staff';
-                  cfg.event = r.event || '';
-                  cfg.org = r.org || '';
-                  
-                  $('staffFields').hidden = false;
-                  $('go').textContent = 'Start Scanning';
-                  $('by').focus();
-                  message('Key verified. Please enter your name.', false);
-                }
-              } else {
-                message('Wrong key. Check it and try again.', true);
-              }
-            } catch(e) { message('Invalid server response.', true); }
-          } else { message('Could not reach server.', true); }
+      xhr.timeout = 15000;
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        setBusy(false);
+
+        if (xhr.status !== 200) {
+          message('Could not reach server (' + xhr.status + ').', 'err');
+          return;
         }
+
+        var r;
+        try { r = JSON.parse(xhr.responseText); }
+        catch (e) { message('Invalid server response.', 'err'); return; }
+
+        if (!r || r.result !== 'login') {
+          message('Wrong key. Check it and try again.', 'err');
+          return;
+        }
+
+        if (r.role === 'admin') {
+          cfg = {
+            url: url, key: key, role: 'admin',
+            event: r.event || '', org: r.org || ''
+          };
+          save();
+          message('Opening Admin Dashboard…', 'ok');
+          setTimeout(function () { location.replace('admin.html'); }, 150);
+          return;
+        }
+
+        if (r.role === 'staff') {
+          stage = 'staff';
+          cfg.url = url;
+          cfg.key = key;
+          cfg.role = 'staff';
+          cfg.event = r.event || '';
+          cfg.org = r.org || '';
+          save();
+
+          $('staffFields').hidden = false;
+          $('go').textContent = 'Start Scanning';
+          message('Key verified. Enter your name.', 'ok');
+          $('by').focus();
+          return;
+        }
+
+        message('Unknown role from server.', 'err');
       };
+
+      xhr.ontimeout = function () { setBusy(false); message('Server timed out. Check your connection.', 'err'); };
+      xhr.onerror = function () { setBusy(false); message('Network error. Check your connection.', 'err'); };
       xhr.send();
     }
 
+    // ---- STEP 2: save name + station, go to scanner ----
     function saveAndGo() {
       var name = $('by').value.trim();
       var station = $('role').value;
-      
+
       if (!name) {
-        message('You must enter your name to scan tickets.', true);
+        message('You must enter your name to scan tickets.', 'err');
+        $('by').focus();
         return;
       }
-      
+      if (station !== 'in' && station !== 'dinner') {
+        message('Choose a station.', 'err');
+        return;
+      }
+
       cfg.by = name;
       cfg.station = station;
       save();
-      
-      message('Opening Scanner...', false);
-      setTimeout(function() { location.replace('scanner.html'); }, 100);
+
+      message('Opening Scanner…', 'ok');
+      $('go').disabled = true;
+      setTimeout(function () { location.replace('scanner.html'); }, 150);
     }
 
+    // ---- main button ----
     $('go').onclick = function () {
-      if (loginRole === 'staff' && !$('staffFields').hidden) {
-        saveAndGo();
-      } else {
-        checkKey();
-      }
+      if (stage === 'staff') saveAndGo();
+      else checkKey();
     };
 
+    // ---- Enter key handling ----
+    $('url').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('key').focus(); });
     $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
     $('by').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
 
+    // ---- sign out / reset ----
     $('signout').onclick = function () {
       try { localStorage.removeItem('cfg'); } catch (e) {}
       cfg = {};
-      loginRole = '';
-      $('go').textContent = 'Continue';
+      stage = '';
       $('staffFields').hidden = true;
+      $('go').textContent = 'Continue';
       showSetup();
       message('');
+      $('key').focus();
     };
 
-    // Auto-redirect if saved, BUT do it without hiding the screen first
-    if (cfg.url && cfg.key) {
-      if (cfg.role === 'admin') {
-        message('Loading dashboard...', false);
-        setTimeout(function() { location.replace('admin.html'); }, 100);
-      } else if (cfg.role === 'staff' && cfg.by && cfg.station) {
-        message('Loading scanner...', false);
-        setTimeout(function() { location.replace('scanner.html'); }, 100);
-      } else {
-        showSetup();
+    // ---- boot ----
+    (function boot() {
+      if (cfg.url && cfg.key) {
+        if (cfg.role === 'admin') {
+          message('Loading dashboard…');
+          setTimeout(function () { location.replace('admin.html'); }, 150);
+          return;
+        }
+        if (cfg.role === 'staff' && cfg.by && cfg.station) {
+          message('Loading scanner…');
+          setTimeout(function () { location.replace('scanner.html'); }, 150);
+          return;
+        }
+        if (cfg.role === 'staff') {
+          // partial staff config (name missing) — resume at step 2
+          stage = 'staff';
+          showSetup();
+          message('Enter your name to continue.', 'ok');
+          $('by').focus();
+          return;
+        }
       }
-    } else {
       showSetup();
-    }
+      if (!cfg.url) $('url').focus();
+      else $('key').focus();
+    })();
   </script>
 
-  <!-- PWA SERVICE WORKER WITH CACHE BUSTING -->
+  <!-- PWA service worker (cache-busting) -->
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function() {
-        navigator.serviceWorker.register('sw.js').then(function(reg) {
-          // Force the phone to check for a new version of the code immediately
-          reg.update();
-        }).catch(function(e) {});
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          if (reg && reg.update) reg.update();
+        }).catch(function () {});
       });
     }
   </script>
