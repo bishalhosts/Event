@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admin Dashboard</title>
-  
+
   <!-- PWA SETUP -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b1020">
@@ -14,59 +14,93 @@
   <meta name="apple-mobile-web-app-title" content="Check-in">
 
   <style>
-    :root { --bg: #0b1020; --card: #141a2e; --line: #2a3243; --fg: #f2f4f8; --mut: #98a2b6; --ok: #1f9d55; --info: #4c8dff; --warn: #d98a00; --idle: #5a6478; --bad: #c93a3a; --accent: #4c8dff; }
+    :root { --bg:#0b1020; --card:#141a2e; --line:#2a3243; --fg:#f2f4f8; --mut:#98a2b6;
+            --ok:#1f9d55; --info:#4c8dff; --warn:#d98a00; --idle:#5a6478; --bad:#c93a3a;
+            --accent:#4c8dff; }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body { margin: 0; min-height: 100%; }
-    body { background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+    body {
+      background: var(--bg); color: var(--fg);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
     .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    
+
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .top h1 { font-size: 22px; margin: 0; }
     .top small { display: block; color: var(--mut); font-size: 13px; font-weight: 400; }
-    .top button { padding: 10px 14px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; background: var(--line); color: var(--fg); }
+    .top button { padding: 10px 14px; border: 0; border-radius: 10px; font: inherit; font-weight: 600;
+                  cursor: pointer; background: var(--line); color: var(--fg); }
+    .top button:disabled { opacity: .6; cursor: not-allowed; }
+
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
-    
-    #statusBox { border-radius: 18px; padding: 18px; text-align: center; background: var(--idle); border: 1px solid var(--idle); font-weight: 800; font-size: 20px; transition: background .2s; }
-    #statusBox .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 2px; }
+
+    #statusBox {
+      border-radius: 18px; padding: 18px; text-align: center;
+      background: var(--idle); border: 1px solid var(--idle);
+      font-weight: 800; font-size: 20px; transition: background .2s;
+    }
+    #statusBox .dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+      background: #fff; margin-right: 8px; vertical-align: 2px;
+    }
     #statusBox .sub { display: block; font-size: 13px; font-weight: 500; opacity: .85; margin-top: 4px; }
-    #statusBox.live { background: var(--ok); border-color: var(--ok); }
+    #statusBox.live     { background: var(--ok);   border-color: var(--ok); }
     #statusBox.upcoming { background: var(--info); border-color: var(--info); }
-    #statusBox.idle { background: var(--warn); border-color: var(--warn); }
-    #statusBox.ended { background: var(--idle); border-color: var(--idle); }
-    
+    #statusBox.idle     { background: var(--warn); border-color: var(--warn); }
+    #statusBox.ended    { background: var(--idle); border-color: var(--idle); }
+
     .pct { font-size: 64px; font-weight: 800; text-align: center; margin: 6px 0 14px; }
     .pct span { font-size: 28px; color: var(--mut); }
-    .bar { height: 14px; border-radius: 999px; background: #0b1020; border: 1px solid var(--line); overflow: hidden; }
-    .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #1f9d55, #4cd07d); transition: width .4s ease; }
-    
+    .bar { height: 14px; border-radius: 999px; background: #0b1020;
+           border: 1px solid var(--line); overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0%;
+               background: linear-gradient(90deg, #1f9d55, #4cd07d);
+               transition: width .4s ease; }
+
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-    .stat { background: #0b1020; border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; }
+    .stat { background: #0b1020; border: 1px solid var(--line); border-radius: 14px;
+            padding: 12px 8px; text-align: center; }
     .stat b { display: block; font-size: 24px; font-weight: 800; }
     .stat small { color: var(--mut); font-size: 12px; text-transform: uppercase; }
-    .stat.ok b { color: #4cd07d; } .stat.warn b { color: #f0b429; } .stat.total b { color: #8ab4ff; }
-    
+    .stat.ok b    { color: #4cd07d; }
+    .stat.warn b  { color: #f0b429; }
+    .stat.total b { color: #8ab4ff; }
+
     .card h2 { font-size: 14px; text-transform: uppercase; color: var(--mut); margin: 0 0 12px; }
-    .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+    .row { display: flex; justify-content: space-between; gap: 12px;
+           padding: 9px 0; border-top: 1px solid var(--line); }
     .row:first-of-type { border-top: 0; padding-top: 0; }
     .row .k { color: var(--mut); font-size: 14px; }
     .row .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-    
-    .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--mut); font-size: 13px; }
+
+    .footer { display: flex; align-items: center; justify-content: space-between;
+              gap: 12px; color: var(--mut); font-size: 13px; }
     .footer a { color: var(--accent); text-decoration: none; cursor: pointer; }
     #updated.off { color: #ffb4b4; }
-    .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid #fff5; border-top-color: #fff; border-radius: 50%; animation: s .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+    .spin { display: inline-block; width: 13px; height: 13px;
+            border: 2px solid #fff5; border-top-color: #fff; border-radius: 50%;
+            animation: s .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
     @keyframes s { to { transform: rotate(360deg); } }
+
     @media (min-width: 700px) { body { padding-top: 32px; } .pct { font-size: 72px; } }
   </style>
 </head>
 
 <body>
   <div class="wrap">
+
+    <!-- Shown when not signed in as admin -->
     <section id="needSetup" hidden>
       <div class="card" style="text-align:center;padding:28px 18px;">
         <h1 style="margin:0 0 8px;font-size:22px;">Admin dashboard</h1>
-        <p style="color:var(--mut);margin:0 0 16px;">Open the check-in app, enter the web app URL and the admin key, then come back here.</p>
-        <a href="index.html" style="display:inline-block;padding:12px 18px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;">Open setup</a>
+        <p style="color:var(--mut);margin:0 0 16px;">
+          Open the check-in app, enter the web app URL and the admin key, then come back here.
+        </p>
+        <a href="index.html"
+           style="display:inline-block;padding:12px 18px;border-radius:10px;background:var(--accent);
+                  color:#fff;font-weight:700;text-decoration:none;">Open setup</a>
       </div>
     </section>
 
@@ -96,16 +130,18 @@
         </div>
       </div>
 
-      <!-- DINNER PASS PROGRESS (NEW) -->
+      <!-- DINNER PASS PROGRESS -->
       <div class="card">
         <h2>Dinner Pass Progress</h2>
-        <div class="pct" style="color: #f0b429;"><span id="dinnerPctNum">0</span><span>%</span></div>
-        <div class="bar"><i id="dinnerBarFill" style="background: linear-gradient(90deg, #d98a00, #f0b429);"></i></div>
-        <div class="stats" style="grid-template-columns: 1fr 1fr;">
+        <div class="pct" style="color:#f0b429;"><span id="dinnerPctNum">0</span><span>%</span></div>
+        <div class="bar"><i id="dinnerBarFill"
+             style="background:linear-gradient(90deg,#d98a00,#f0b429);"></i></div>
+        <div class="stats" style="grid-template-columns:1fr 1fr;">
           <div class="stat warn"><b id="dinnerIn">0</b><small>Served</small></div>
           <div class="stat total"><b id="dinnerTotal">0</b><small>Total Tickets</small></div>
         </div>
-        <div style="margin-top: 14px; font-size: 13px; color: var(--mut); text-align: center;" id="lastDinner">No dinner scans yet</div>
+        <div style="margin-top:14px;font-size:13px;color:var(--mut);text-align:center;"
+             id="lastDinner">No dinner scans yet</div>
       </div>
 
       <div class="card">
@@ -126,28 +162,33 @@
   </div>
 
   <script>
-    var cfg = {};
-    try { cfg = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) {}
-
     var $ = function (id) { return document.getElementById(id); };
-    var CACHE_KEY = 'adminCache:' + (cfg.url || '');
 
+    var cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) { cfg = {}; }
+
+    var CACHE_KEY = 'adminCache:' + (cfg.url || '');
     var REFRESH_MS = 8000;
-    var data = null;
-    var lastOk = 0;
-    var timer = null;
-    var inFlight = false;
+
+    var data       = null;
+    var lastOk     = 0;
+    var timer      = null;
+    var tickTimer  = null;
+    var inFlight   = false;
+    var stopped    = false;
 
     function isAdmin() { return cfg.role === 'admin' && cfg.url && cfg.key; }
-    function pick(obj, fallback) { return (obj === undefined || obj === null || obj === '') ? fallback : obj; }
+    function pick(v, fallback) {
+      return (v === undefined || v === null || v === '') ? fallback : v;
+    }
 
     function agoText(sec) {
       if (sec === null || sec === undefined) return '';
       sec = Math.max(0, sec | 0);
-      if (sec < 5) return 'just now';
+      if (sec < 5)  return 'just now';
       if (sec < 60) return sec + ' sec ago';
       var m = Math.floor(sec / 60);
-      if (m < 60) return m + ' min ago';
+      if (m < 60)   return m + ' min ago';
       var h = Math.floor(m / 60);
       return h + ' hr ago';
     }
@@ -165,129 +206,160 @@
       }
     }
 
+    // ---------------- Cache ----------------
     function saveCache(payload) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: payload })); } catch (e) {}
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: payload }));
+      } catch (e) {}
     }
-
     function loadCache() {
       try {
         var raw = localStorage.getItem(CACHE_KEY);
         if (!raw) return null;
         var o = JSON.parse(raw);
-        if (!o || !o.data) return null;
-        return o;
+        return (o && o.data) ? o : null;
       } catch (e) { return null; }
     }
 
+    // ---------------- Render ----------------
     function renderStatus(status) {
       var box = $('statusBox');
       box.className = status || 'idle';
       var labels = {
-        live: ['Ongoing', 'Event is happening now'],
-        upcoming: ['Not started', 'Event has not begun'],
-        idle: ['Waiting for check-ins', 'No recent scans'],
-        ended: ['Ended', 'Event is over']
+        live:     ['Ongoing',              'Event is happening now'],
+        upcoming: ['Not started',          'Event has not begun'],
+        idle:     ['Waiting for check-ins','No recent scans'],
+        ended:    ['Ended',                'Event is over']
       };
       var m = labels[status] || labels.idle;
       $('statusText').textContent = m[0];
-      $('statusSub').textContent = m[1];
+      $('statusSub').textContent  = m[1];
     }
 
     function render(d) {
       if (!d) return;
       data = d;
       var ev = d.event || {};
-      
-      $('orgName').textContent = pick(ev.org, 'Dashboard');
+
+      $('orgName').textContent    = pick(ev.org,  'Dashboard');
       $('eventTitle').textContent = pick(ev.name, 'Live check-in');
-      
+
       renderStatus(d.status || 'idle');
-      
-      // GATE PROGRESS
+
+      // Gate progress
       var pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
-      $('pctNum').textContent = Math.round(pct);
-      $('barFill').style.width = pct + '%';
-      $('statIn').textContent = pick(d.checkedIn, 0);
+      $('pctNum').textContent   = Math.round(pct);
+      $('barFill').style.width  = pct + '%';
+      $('statIn').textContent   = pick(d.checkedIn, 0);
       $('statLeft').textContent = pick(d.remaining, 0);
-      $('statTotal').textContent = pick(d.total, 0);
-      
-      // DINNER PROGRESS
+      $('statTotal').textContent= pick(d.total,     0);
+
+      // Dinner progress
       var dPct = Math.max(0, Math.min(100, Number(d.dinnerPct) || 0));
-      $('dinnerPctNum').textContent = Math.round(dPct);
-      $('dinnerBarFill').style.width = dPct + '%';
-      $('dinnerIn').textContent = pick(d.dinnerTotal, 0);
-      $('dinnerTotal').textContent = pick(d.total, 0);
-      
+      $('dinnerPctNum').textContent   = Math.round(dPct);
+      $('dinnerBarFill').style.width  = dPct + '%';
+      $('dinnerIn').textContent       = pick(d.dinnerTotal, 0);
+      $('dinnerTotal').textContent    = pick(d.total,       0);
+
       if (d.dinnerAgo !== null && d.dinnerAgo !== undefined) {
-        $('lastDinner').textContent = 'Last dinner scan: ' + agoText(d.dinnerAgo) + (d.lastDinner ? ' (' + d.lastDinner + ')' : '');
+        $('lastDinner').textContent =
+          'Last dinner scan: ' + agoText(d.dinnerAgo) +
+          (d.lastDinner ? ' (' + d.lastDinner + ')' : '');
       } else {
         $('lastDinner').textContent = 'No dinner scans yet';
       }
 
-      // EVENT DETAILS
-      $('dOrg').textContent = pick(ev.org, '—');
-      $('dDate').textContent = pick(ev.date, '—');
+      // Event details
+      $('dOrg').textContent   = pick(ev.org,   '—');
+      $('dDate').textContent  = pick(ev.date,  '—');
       $('dVenue').textContent = pick(ev.venue, '—');
-      $('dStart').textContent = pick(d.start, '—');
-      $('dEnd').textContent = pick(d.end, '—');
-      
+      $('dStart').textContent = pick(d.start,  '—');
+      $('dEnd').textContent   = pick(d.end,    '—');
+
       if (d.ago !== null && d.ago !== undefined) {
-        $('dLast').textContent = d.last ? (agoText(d.ago) + ' (' + d.last + ')') : agoText(d.ago);
+        $('dLast').textContent = d.last
+          ? (agoText(d.ago) + ' (' + d.last + ')')
+          : agoText(d.ago);
       } else {
         $('dLast').textContent = 'No check-ins yet';
       }
     }
 
+    // ---------------- Fetch ----------------
     function fetchAdmin(showSpin) {
-      if (inFlight) return;
+      if (inFlight || stopped) return;
       inFlight = true;
       if (showSpin) $('updated').innerHTML = '<span class="spin"></span>Updating…';
 
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', cfg.url + '?action=admin&key=' + encodeURIComponent(cfg.key) + '&t=' + Date.now(), true);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-          inFlight = false;
-          if (xhr.status === 200) {
-            try {
-              var r = JSON.parse(xhr.responseText);
-              if (r && r.result === 'admin') {
-                lastOk = Date.now();
-                render(r);
-                saveCache(r);
-                tickUpdated();
-              } else if (r && r.result === 'denied') {
-                $('updated').textContent = 'Key rejected';
-                $('updated').className = 'off';
-                stop();
-              } else {
-                $('updated').textContent = 'Unexpected response';
-                $('updated').className = 'off';
-              }
-            } catch(e) {
-              $('updated').textContent = 'Invalid response';
-              $('updated').className = 'off';
-            }
+      xhr.open('GET',
+        cfg.url + '?action=admin&key=' + encodeURIComponent(cfg.key) + '&t=' + Date.now(),
+        true);
+      xhr.timeout = 15000;
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        inFlight = false;
+
+        if (xhr.status === 200) {
+          var r;
+          try { r = JSON.parse(xhr.responseText); }
+          catch (e) {
+            $('updated').textContent = 'Invalid response';
+            $('updated').className = 'off';
+            return;
+          }
+
+          if (r && r.result === 'admin') {
+            lastOk = Date.now();
+            render(r);
+            saveCache(r);
+            tickUpdated();
+          } else if (r && r.result === 'denied') {
+            $('updated').textContent = 'Key rejected';
+            $('updated').className = 'off';
+            stop();
           } else {
-            if (lastOk) tickUpdated();
-            else { $('updated').textContent = 'Offline. Showing cached data.'; $('updated').className = 'off'; }
+            $('updated').textContent = 'Unexpected response';
+            $('updated').className = 'off';
+          }
+        } else {
+          if (lastOk) tickUpdated();
+          else {
+            $('updated').textContent = 'Offline. Showing cached data.';
+            $('updated').className = 'off';
           }
         }
       };
+
+      xhr.ontimeout = function () {
+        inFlight = false;
+        if (lastOk) tickUpdated();
+      };
+      xhr.onerror = function () {
+        inFlight = false;
+        if (lastOk) tickUpdated();
+      };
+
       xhr.send();
     }
 
+    // ---------------- Start / stop ----------------
     function start() {
       stop();
+      stopped = false;
       fetchAdmin(false);
-      timer = setInterval(function () { fetchAdmin(false); }, REFRESH_MS);
+      timer     = setInterval(function () { fetchAdmin(false); }, REFRESH_MS);
+      tickTimer = setInterval(tickUpdated, 1000);
     }
 
     function stop() {
-      if (timer) { clearInterval(timer); timer = null; }
+      if (timer)     { clearInterval(timer);     timer = null; }
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     }
 
-    function boot() {
+    // ---------------- Boot ----------------
+    (function boot() {
       if (!isAdmin()) {
         $('needSetup').hidden = false;
         $('app').hidden = true;
@@ -295,27 +367,35 @@
       }
       $('needSetup').hidden = true;
       $('app').hidden = false;
+
       var c = loadCache();
       if (c) {
         render(c.data);
         lastOk = c.at;
         tickUpdated();
       }
+
       start();
-      setInterval(tickUpdated, 1000);
-      window.addEventListener('online', function () { fetchAdmin(true); });
+
+      window.addEventListener('online',  function () { fetchAdmin(true); });
+      window.addEventListener('offline', function () { tickUpdated(); });
+
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') fetchAdmin(false);
       });
-    }
+    })();
 
+    // ---------------- UI events ----------------
     $('refresh').onclick = function () { fetchAdmin(true); };
+
     $('signout').onclick = function () {
-      try { localStorage.removeItem('cfg'); localStorage.removeItem(CACHE_KEY); } catch (e) {}
+      if (!confirm('Sign out of the admin dashboard?')) return;
+      try {
+        localStorage.removeItem('cfg');
+        localStorage.removeItem(CACHE_KEY);
+      } catch (e) {}
       location.replace('index.html');
     };
-
-    boot();
   </script>
 </body>
 </html>
